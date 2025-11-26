@@ -1,0 +1,26 @@
+# Виртуальное окружение
+.venv/
+venv/
+
+# Кеши Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Логи
+*.log
+
+# Настройки редакторов
+.vscode/
+.idea/
+
+# Компилированные файлы
+*.exe
+*.dll
+
+# Кеш Flask
+instance/
+
+# Кешы GitHub
+*.orig
