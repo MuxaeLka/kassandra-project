@@ -24,3 +24,6 @@ instance/
 
 # Кешы GitHub
 *.orig
+
+# База Данных
+kassandra.db
