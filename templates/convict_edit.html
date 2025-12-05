@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Редагування засудженого – {{ convict.full_name() }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<div class="container py-3">
+
+    <!-- Навигация -->
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <a href="{{ url_for('index') }}" class="btn btn-sm btn-outline-secondary me-2">
+                ← До списку засуджених
+            </a>
+            <a href="{{ url_for('view_convict', convict_id=convict.id) }}" class="btn btn-sm btn-outline-primary">
+                👁 Картка засудженого
+            </a>
+        </div>
+
+        <div class="text-end small text-muted">
+            <div>{{ convict.full_name() }}</div>
+            <div>ID: {{ convict.id }}</div>
+        </div>
+    </div>
+
+    <!-- Редактирование основных данных -->
+    <div class="card mb-3">
+        <div class="card-header">
+            <strong>Редагування даних засудженого</strong>
+        </div>
+        <form method="post" action="{{ url_for('edit_convict', convict_id=convict.id) }}">
+            <div class="card-body">
+
+                <div class="row g-3">
+
+                    <!-- ФИО -->
+                    <div class="col-md-4">
+                        <label class="form-label form-label-sm">Прізвище</label>
+                        <input type="text" name="last_name" class="form-control form-control-sm"
+                               value="{{ convict.last_name or '' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label form-label-sm">Ім'я</label>
+                        <input type="text" name="first_name" class="form-control form-control-sm"
+                               value="{{ convict.first_name or '' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label form-label-sm">По батькові</label>
+                        <input type="text" name="patronymic" class="form-control form-control-sm"
+                               value="{{ convict.patronymic or '' }}">
+                    </div>
+
+                    <!-- Дата рождения / пол / статус -->
+                    <div class="col-md-4">
+                        <label class="form-label form-label-sm">Дата народження</label>
+                        <input type="date" name="birth_date" class="form-control form-control-sm"
+                               value="{% if convict.birth_date %}{{ convict.birth_date.strftime('%Y-%m-%d') }}{% endif %}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label form-label-sm">Стать</label>
+                        <select name="sex" class="form-select form-select-sm">
+                            <option value="">—</option>
+                            <option value="Ч" {% if convict.sex == 'Ч' %}selected{% endif %}>Чоловіча</option>
+                            <option value="Ж" {% if convict.sex == 'Ж' %}selected{% endif %}>Жіноча</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label form-label-sm">Статус</label>
+                        <select name="status" class="form-select form-select-sm">
+                            <option value="">—</option>
+                            <option value="Активні" {% if convict.status == 'Активні' %}selected{% endif %}>Активні</option>
+                            <option value="Звільнені" {% if convict.status == 'Звільнені' %}selected{% endif %}>Звільнені</option>
+                            <option value="Переведені" {% if convict.status == 'Переведені' %}selected{% endif %}>Переведені</option>
+                        </select>
+                    </div>
+
+                    <!-- Регион / учреждение / дело -->
+                    <div class="col-md-4">
+                        <label class="form-label form-label-sm">Область</label>
+                        <input type="text" name="region" class="form-control form-control-sm"
+                               value="{{ convict.region or '' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label form-label-sm">Поточна установа</label>
+                        <input type="text" name="facility" class="form-control form-control-sm"
+                               value="{{ convict.facility or '' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label form-label-sm">Особова справа</label>
+                        <input type="text" name="case_number" class="form-control form-control-sm"
+                               value="{{ convict.case_number or '' }}">
+                    </div>
+
+                    <!-- Идентификационный код / статья / наказания -->
+                    <div class="col-md-4">
+                        <label class="form-label form-label-sm">Ідентифікаційний код</label>
+                        <input type="text" name="id_code" class="form-control form-control-sm"
+                               value="{{ convict.id_code or '' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label form-label-sm">Стаття КК</label>
+                        <input type="text" name="article_cc" class="form-control form-control-sm"
+                               value="{{ convict.article_cc or '' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label form-label-sm">Основне покарання</label>
+                        <input type="text" name="main_punishment" class="form-control form-control-sm"
+                               value="{{ convict.main_punishment or '' }}">
+                    </div>
+
+                    <div class="col-md-12">
+                        <label class="form-label form-label-sm">Додаткове покарання</label>
+                        <input type="text" name="additional_punishment" class="form-control form-control-sm"
+                               value="{{ convict.additional_punishment or '' }}">
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="card-footer d-flex justify-content-between">
+                <span class="text-muted small">
+                    Зміни будуть застосовані тільки для цього засудженого.
+                </span>
+                <div>
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        Зберегти зміни
+                    </button>
+                    <a href="{{ url_for('view_convict', convict_id=convict.id) }}"
+                       class="btn btn-outline-secondary btn-sm">
+                        Скасувати
+                    </a>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Блок оцінки ризику (тести) -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <strong>Оцінка ризику (тести)</strong>
+            <!-- Кнопка запуску тестування
+                 позже её привяжем к реальному маршруту, пока можна залишити href="#" -->
+            <a href="#"
+               class="btn btn-sm btn-outline-primary">
+                Запустити оцінювання
+            </a>
+        </div>
+        <div class="card-body">
+
+            {% if tests %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-striped mb-0">
+                        <thead class="table-light">
+                        <tr>
+                            <th style="width: 40px;">#</th>
+                            <th>Дата оцінювання</th>
+                            <th>Форма</th>
+                            <th>Сумарний бал</th>
+                            <th>Рівень ризику</th>
+                            <th>Дії</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% for t in tests %}
+                            <tr>
+                                <td>{{ loop.index }}</td>
+                                <td>
+                                    {# имена полей подстроим позже под реальную модель #}
+                                    {% if t.assessment_date %}
+                                        {{ t.assessment_date.strftime('%d.%m.%Y') }}
+                                    {% elif t.created_at %}
+                                        {{ t.created_at.strftime('%d.%m.%Y') }}
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </td>
+                                <td>{{ t.form_name or t.form_type or '—' }}</td>
+                                <td>{{ t.total_score or '—' }}</td>
+                                <td>{{ t.risk_level or '—' }}</td>
+                                <td>
+                                    <a href="#"
+                                       class="btn btn-sm btn-outline-secondary">
+                                        Переглянути
+                                    </a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <em class="text-muted">Поки що немає жодного оцінювання для цього засудженого.</em>
+            {% endif %}
+
+        </div>
+    </div>
+
+</div>
+
+</body>
+</html>

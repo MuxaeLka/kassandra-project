@@ -1,11 +1,737 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="uk">
 <head>
     <meta charset="UTF-8">
-    <title>Кассандра — поиск заключённого</title>
+    <title>Кассандра – Єдиний реєстр</title>
+
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+    >
+    <link
+        rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
+    >
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background-color: #f3f4f6;
+            color: #111827;
+        }
+
+        /* ===== Верхняя панель ===== */
+        .topbar {
+            height: 56px;
+            background: #0056a6;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 16px;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+        }
+
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .topbar-logo {
+            width: 32px;
+            height: 32px;
+            border-radius: 4px;
+            background: #ffffff;
+            color: #0056a6;
+            font-weight: 700;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .topbar-title {
+            font-size: 16px;
+            font-weight: 600;
+            line-height: 1.2;
+        }
+
+        .topbar-subtitle {
+            font-size: 12px;
+            opacity: 0.85;
+        }
+
+        .topbar-user {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+        }
+
+        .topbar-user-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 2px solid #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        /* ===== Layout ===== */
+        .layout {
+            margin-top: 56px;
+            display: flex;
+            min-height: calc(100vh - 56px);
+        }
+
+        /* Левое меню */
+        .sidebar {
+            width: 260px;
+            background: #0f172a;
+            color: #e5e7eb;
+            display: flex;
+            flex-direction: column;
+            padding-top: 8px;
+            position: sticky;
+            top: 56px;
+            align-self: flex-start;
+            height: calc(100vh - 56px);
+        }
+
+        .sidebar-section-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #9ca3af;
+            padding: 8px 16px;
+            margin-top: 8px;
+        }
+
+        .sidebar-menu {
+            list-style: none;
+            margin: 0;
+            padding: 0 8px 12px 8px;
+        }
+
+        .sidebar-menu-item { margin-bottom: 4px; }
+
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            color: #e5e7eb;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .sidebar-link i {
+            width: 16px;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        .sidebar-link:hover { background: #1f2937; }
+
+        .sidebar-link.active {
+            background: #2563eb;
+            color: #ffffff;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 16px 20px;
+            overflow: auto;
+        }
+
+        .page-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+
+        .card-block {
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+            margin: 0 auto 16px auto;
+            border: 1px solid #e5e7eb;
+            max-width: 1120px;
+        }
+
+        .card-header {
+            padding: 10px 14px;
+            border-bottom: 1px solid #e5e7eb;
+            background: #f9fafb;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .card-header-title {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .card-body { padding: 10px 18px 12px 18px; }
+
+        /* ===== Форма параметров поиска ===== */
+        .search-form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 2fr;
+            column-gap: 14px;
+            row-gap: 10px;
+            align-items: end;
+        } /* ← закрывающая скобка, которой раньше не хватало */
+
+        @media (max-width: 1200px) {
+            .search-form-row {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 768px) {
+            .search-form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .form-field {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            font-size: 13px;
+        }
+
+        .form-label {
+            font-size: 11px;
+            font-weight: 500;
+            color: #4b5563;
+            line-height: 1.1;
+        }
+
+        .form-control-sm-custom,
+        .form-select.form-control-sm-custom {
+            padding: 3px 8px;
+            font-size: 13px;
+            height: 30px;
+            border-radius: 3px;
+            border-color: #cbd5e1;
+            box-shadow: none;
+        }
+
+        .form-control-sm-custom:focus,
+        .form-select.form-control-sm-custom:focus {
+            box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.3);
+            border-color: #2563eb;
+        }
+
+        .search-actions {
+            margin-top: 10px;
+            display: flex;
+            justify-content: flex-start;
+            gap: 8px;
+        }
+
+        .btn-primary-sm {
+            background: #2563eb;
+            border-color: #2563eb;
+            font-size: 13px;
+            padding: 4px 14px;
+            height: 30px;
+        }
+
+        .btn-secondary-sm {
+            background: #e5e7eb;
+            border-color: #d1d5db;
+            color: #111827;
+            font-size: 13px;
+            padding: 4px 14px;
+            height: 30px;
+        }
+
+        /* ===== Таблица результатов ===== */
+        .table-container {
+            border-radius: 6px;
+            border: 1px solid #e5e7eb;
+            overflow: hidden;
+        }
+
+        .table-wrapper {
+            max-height: 420px;
+            overflow: auto;
+        }
+
+        table.data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        table.data-table thead {
+            background: #f3f4f6;
+            position: sticky;
+            top: 0;
+            z-index: 1;
+        }
+
+        table.data-table th,
+        table.data-table td {
+            padding: 6px 8px;
+            border-bottom: 1px solid #e5e7eb;
+            white-space: nowrap;
+        }
+
+        table.data-table th {
+            font-weight: 500;
+            color: #4b5563;
+        }
+
+        table.data-table tr:nth-child(even) td { background: #f9fafb; }
+
+        table.data-table tr:hover td { background: #e5f2ff; }
+
+        .th-sortable {
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .th-sortable i {
+            font-size: 10px;
+            color: #9ca3af;
+        }
+
+        .table-status-icon {
+            width: 18px;
+            text-align: center;
+        }
+
+        .table-actions {
+            display: flex;
+            gap: 4px;
+            justify-content: flex-start;
+        }
+
+        .table-actions .btn-icon {
+            border: none;
+            background: transparent;
+            padding: 2px 4px;
+            cursor: pointer;
+        }
+
+        .table-actions .btn-icon i {
+            font-size: 13px;
+            color: #4b5563;
+        }
+
+        .table-footer {
+            padding: 6px 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            background: #f9fafb;
+        }
+
+        .pagination-sm .page-link {
+            padding: 2px 8px;
+            font-size: 12px;
+        }
+
+        .pagination-sm { margin-bottom: 0; }
+    </style>
 </head>
 <body>
-    <h1>Кассандра</h1>
-    <p>Здесь позже будет форма выбора заключённого и тестирования.</p>
+
+<header class="topbar">
+    <div class="topbar-left">
+        <div class="topbar-logo">РЗ</div>
+        <div>
+            <div class="topbar-title">Єдиний реєстр засуджених осіб</div>
+            <div class="topbar-subtitle">Кассандра · Модуль оцінки ризику</div>
+        </div>
+    </div>
+
+    <div class="topbar-user">
+        <div class="topbar-user-icon">
+            <i class="fa-solid fa-user"></i>
+        </div>
+        <div>
+            <div style="font-size: 13px;">Іванов Іван Петрович</div>
+            <div style="font-size: 11px; opacity: 0.8;">Старший психолог</div>
+        </div>
+        <i class="fa-solid fa-chevron-down" style="font-size: 10px; opacity: 0.7;"></i>
+    </div>
+</header>
+
+<div class="layout">
+
+    <aside class="sidebar">
+        <div class="sidebar-section-title">Головне меню</div>
+        <ul class="sidebar-menu">
+            <li class="sidebar-menu-item">
+                <a class="sidebar-link active">
+                    <i class="fa-solid fa-database"></i>
+                    <span>Єдиний реєстр засуджених</span>
+                </a>
+            </li>
+            <li class="sidebar-menu-item">
+                <a class="sidebar-link">
+                    <i class="fa-solid fa-clipboard-check"></i>
+                    <span>Оцінка ризику</span>
+                </a>
+            </li>
+            <li class="sidebar-menu-item">
+                <a class="sidebar-link">
+                    <i class="fa-solid fa-user-clock"></i>
+                    <span>Історія оцінок</span>
+                </a>
+            </li>
+        </ul>
+
+        <div class="sidebar-section-title">Сервісні функції</div>
+        <ul class="sidebar-menu">
+            <li class="sidebar-menu-item">
+                <a class="sidebar-link">
+                    <i class="fa-solid fa-gear"></i>
+                    <span>Налаштування</span>
+                </a>
+            </li>
+            <li class="sidebar-menu-item">
+                <a class="sidebar-link">
+                    <i class="fa-solid fa-circle-question"></i>
+                    <span>Довідка</span>
+                </a>
+            </li>
+        </ul>
+    </aside>
+
+    <main class="main-content">
+
+        <div class="page-title">
+            Вибір засудженого для оцінки ризику
+        </div>
+
+        <!-- ===== Параметри пошуку ===== -->
+        <section class="card-block">
+            <div class="card-header">
+                <div class="card-header-title">Параметри пошуку</div>
+                <div style="font-size: 12px; color: #6b7280;">
+                    Вкажіть один або декілька параметрів
+                </div>
+            </div>
+            <div class="card-body">
+                <form method="get" action="{{ url_for('index') }}">
+                    <div class="search-form-row">
+
+                        <!-- ряд 1 -->
+                        <div class="form-field">
+                            <label class="form-label">Форма оцінки</label>
+                            <select name="assessment_form" class="form-select form-control-sm-custom">
+                                <option value="">Усі форми</option>
+                                <option>Початкова</option>
+                                <option>Планова</option>
+                                <option>Позапланова</option>
+                            </select>
+                        </div>
+
+                        <div class="form-field">
+                            <label class="form-label">Дата складання оцінки з</label>
+                            <input type="date" name="assessment_date_from"
+                                   class="form-control form-control-sm-custom">
+                        </div>
+
+                        <div class="form-field">
+                            <label class="form-label">Дата складання оцінки по</label>
+                            <input type="date" name="assessment_date_to"
+                                   class="form-control form-control-sm-custom">
+                        </div>
+
+                        <div class="form-field">
+                            <label class="form-label">Установа ДКВС</label>
+                            <input type="text" name="facility_dkvs"
+                                   class="form-control form-control-sm-custom"
+                                   placeholder="Державна установа…">
+                        </div>
+
+                        <!-- ряд 2 -->
+                        <div class="form-field">
+                            <label class="form-label">Номер реєстраційної картки</label>
+                            <input type="text" name="reg_card_number"
+                                   class="form-control form-control-sm-custom">
+                        </div>
+
+                        <div class="form-field">
+                            <label class="form-label">Номер реєстраційної справи</label>
+                            <input type="text" name="reg_case_number"
+                                   class="form-control form-control-sm-custom">
+                        </div>
+
+                        <div class="form-field">
+                            <label class="form-label">Стать</label>
+                            <select name="sex" class="form-select form-control-sm-custom">
+                                <option value="">Усі</option>
+                                <option value="Ч">Чоловіча</option>
+                                <option value="Ж">Жіноча</option>
+                            </select>
+                        </div>
+
+                        <div class="form-field">
+                            <!-- пустая ячейка, просто чтобы сетка совпадала -->
+                        </div>
+
+                        <!-- ряд 3 -->
+                        <div class="form-field">
+                            <label class="form-label">Прізвище</label>
+                            <input type="text" name="last_name"
+                                   class="form-control form-control-sm-custom"
+                                   value="{{ filters.last_name }}"
+                                   placeholder="Іванов">
+                        </div>
+
+                        <div class="form-field">
+                            <label class="form-label">Ім'я</label>
+                            <input type="text" name="first_name"
+                                   class="form-control form-control-sm-custom"
+                                   value="{{ filters.first_name }}"
+                                   placeholder="Іван">
+                        </div>
+
+                        <div class="form-field">
+                            <label class="form-label">По батькові</label>
+                            <input type="text" name="patronymic"
+                                   class="form-control form-control-sm-custom"
+                                   value="{{ filters.patronymic }}"
+                                   placeholder="Петрович">
+                        </div>
+
+                        <div class="form-field">
+                            <label class="form-label">Стаття КК (засудженого)</label>
+                            <input type="text" name="article_cc"
+                                   class="form-control form-control-sm-custom"
+                                   placeholder="Напр., 115 ч.2">
+                        </div>
+
+                        <!-- ряд 4 -->
+                        <div class="form-field">
+                            <label class="form-label">Дата народження з</label>
+                            <input type="date" name="birth_date_from"
+                                   class="form-control form-control-sm-custom">
+                        </div>
+
+                        <div class="form-field">
+                            <label class="form-label">Дата народження по</label>
+                            <input type="date" name="birth_date_to"
+                                   class="form-control form-control-sm-custom">
+                        </div>
+
+                        <div class="form-field">
+                            <label class="form-label">Вид основного покарання</label>
+                            <select name="main_punishment" class="form-select form-control-sm-custom">
+                                <option value="">Усі</option>
+                                <option>Позбавлення волі</option>
+                                <option>Обмеження волі</option>
+                                <option>Штраф</option>
+                            </select>
+                        </div>
+
+                        <div class="form-field">
+                            <label class="form-label">Вид додаткового покарання</label>
+                            <select name="additional_punishment" class="form-select form-control-sm-custom">
+                                <option value="">Відсутнє / Усі</option>
+                                <option>Позбавлення права обіймати посади</option>
+                                <option>Конфіскація майна</option>
+                            </select>
+                        </div>
+
+                        <!-- ряд 5 -->
+                        <div class="form-field">
+                            <label class="form-label">
+                                Рівень впливу історії правопорушень на протиправну поведінку
+                            </label>
+                            <select name="history_influence" class="form-select form-control-sm-custom">
+                                <option value="">Усі</option>
+                                <option>Низький</option>
+                                <option>Середній</option>
+                                <option>Високий</option>
+                            </select>
+                        </div>
+
+                        <div class="form-field">
+                            <label class="form-label">
+                                Рівень впливу динамічних факторів на протиправну поведінку
+                            </label>
+                            <select name="dynamic_influence" class="form-select form-control-sm-custom">
+                                <option value="">Усі</option>
+                                <option>Низький</option>
+                                <option>Середній</option>
+                                <option>Високий</option>
+                            </select>
+                        </div>
+
+                        <div class="form-field">
+                            <label class="form-label">
+                                Ризик шкоди життю і здоров’ю
+                            </label>
+                            <select name="harm_risk" class="form-select form-control-sm-custom">
+                                <option value="">Усі</option>
+                                <option>Низький</option>
+                                <option>Середній</option>
+                                <option>Високий</option>
+                            </select>
+                        </div>
+
+                        <div class="form-field">
+                            <label class="form-label">
+                                Рівень ймовірної небезпеки для суспільства
+                            </label>
+                            <select name="danger_level" class="form-select form-control-sm-custom">
+                                <option value="">Усі</option>
+                                <option>Низький</option>
+                                <option>Середній</option>
+                                <option>Високий</option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <div class="search-actions">
+                        <button type="submit" class="btn btn-primary btn-primary-sm">
+                            <i class="fa-solid fa-magnifying-glass"></i> Пошук
+                        </button>
+                        <a href="{{ url_for('index') }}" class="btn btn-secondary btn-secondary-sm">
+                            <i class="fa-solid fa-eraser"></i> Очистити
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- ===== Результат пошуку ===== -->
+        <section class="card-block">
+            <div class="card-header">
+                <div class="card-header-title">Результат пошуку</div>
+                <div style="font-size: 12px; color: #6b7280;">
+                    Знайдено {{ prisoners|length if prisoners is defined else 0 }} запис(и)
+                </div>
+            </div>
+
+            <div class="card-body">
+                <div class="table-container">
+                    <div class="table-wrapper">
+                        <table class="data-table">
+                            <thead>
+                            <tr>
+                                <th class="table-status-icon"></th>
+                                <th><span class="th-sortable">Прізвище<i class="fa-solid fa-sort"></i></span></th>
+                                <th><span class="th-sortable">Ім'я<i class="fa-solid fa-sort"></i></span></th>
+                                <th><span class="th-sortable">По батькові<i class="fa-solid fa-sort"></i></span></th>
+                                <th><span class="th-sortable">Дата народження<i class="fa-solid fa-sort"></i></span></th>
+                                <th>Стать</th>
+                                <th>Область</th>
+                                <th>Установа</th>
+                                <th>Особова справа</th>
+                                <th>Остання оцінка ризику</th>
+                                <th>Дії</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% if prisoners %}
+                                {% for p in prisoners %}
+                                    <tr>
+                                        <td class="table-status-icon">
+                                            <i class="fa-solid fa-circle"
+                                               style="color: #22c55e; font-size: 8px;"></i>
+                                        </td>
+                                        <td>{{ p.last_name }}</td>
+                                        <td>{{ p.first_name }}</td>
+                                        <td>{{ p.patronymic or '' }}</td>
+                                        <td>
+                                            {% if p.birth_date %}
+                                                {{ p.birth_date.strftime('%d.%m.%Y') }}
+                                            {% else %}
+                                                —
+                                            {% endif %}
+                                        </td>
+                                        <td>{{ p.sex or '—' }}</td>
+                                        <td>{{ p.region or '—' }}</td>
+                                        <td>{{ p.facility or '—' }}</td>
+                                        <td>{{ p.case_number or '—' }}</td>
+                                        <td>—</td>  <!-- тут позже подставим реальную останню оцінку -->
+                                        <td>
+                                            <div class="table-actions">
+                                                <!-- Глазик: переход на карточку -->
+                                                <a class="btn-icon" title="Перегляд картки"
+                                                   href="{{ url_for('view_convict', convict_id=p.id) }}">
+                                                    <i class="fa-regular fa-eye"></i>
+                                                </a>
+                                                <!-- пока заглушки -->
+                                                <button class="btn-icon" title="Оцінка ризику" disabled>
+                                                    <i class="fa-solid fa-clipboard-check"></i>
+                                                </button>
+                                                <a class="btn-icon"
+   title="Редагувати"
+   href="{{ url_for('edit_convict', convict_id=p.id) }}">
+    <i class="fa-regular fa-pen-to-square"></i>
+</a>
+
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="11" class="text-center text-muted">
+                                        Нічого не знайдено за вказаними параметрами.
+                                    </td>
+                                </tr>
+                            {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="table-footer">
+                        <div>
+                            Показано {{ prisoners|length if prisoners is defined else 0 }} запис(ів)
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span>Записів на сторінку:</span>
+                            <select class="form-select form-select-sm">
+                                <option>10</option>
+                                <option selected>20</option>
+                                <option>50</option>
+                                <option>100</option>
+                            </select>
+                            <nav>
+                                <ul class="pagination pagination-sm mb-0">
+                                    <li class="page-item disabled"><a class="page-link" href="#">&laquo;</a></li>
+                                    <li class="page-item active"><a class="page-link" href="#">1</a></li>
+                                    <li class="page-item"><a class="page-link" href="#">2</a></li>
+                                    <li class="page-item"><a class="page-link" href="#">&raquo;</a></li>
+                                </ul>
+                            </nav>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+</div>
+
 </body>
 </html>

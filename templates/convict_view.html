@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>Картка засудженого – {{ convict.full_name() }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+<div class="container py-3">
+    <a href="{{ url_for('index') }}" class="btn btn-sm btn-outline-secondary mb-3">
+        ← До списку засуджених
+    </a>
+
+    <!-- КАРТОЧКА ЗАСУДЖЕНОГО -->
+    <div class="card mb-3">
+        <div class="card-header">
+            <strong>Картка засудженого</strong>
+        </div>
+        <div class="card-body">
+            <h5 class="card-title mb-3">{{ convict.full_name() }}</h5>
+
+            <div class="row mb-2">
+                <div class="col-md-4">
+                    <small class="text-muted d-block">Дата народження</small>
+                    <span>
+                        {% if convict.birth_date %}
+                            {{ convict.birth_date.strftime('%d.%m.%Y') }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </span>
+                </div>
+                <div class="col-md-4">
+                    <small class="text-muted d-block">Стать</small>
+                    <span>{{ convict.sex or '—' }}</span>
+                </div>
+                <div class="col-md-4">
+                    <small class="text-muted d-block">Статус</small>
+                    <span>{{ convict.status or '—' }}</span>
+                </div>
+            </div>
+
+            <div class="row mb-2">
+                <div class="col-md-4">
+                    <small class="text-muted d-block">Область</small>
+                    <span>{{ convict.region or '—' }}</span>
+                </div>
+                <div class="col-md-4">
+                    <small class="text-muted d-block">Поточна установа</small>
+                    <span>{{ convict.facility or '—' }}</span>
+                </div>
+                <div class="col-md-4">
+                    <small class="text-muted d-block">Особова справа</small>
+                    <span>{{ convict.case_number or '—' }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ПЕРЕМІЩЕННЯ МІЖ УСТАНОВАМИ -->
+    <div class="card">
+        <div class="card-header">
+            <strong>Переміщення між установами</strong>
+        </div>
+        <div class="card-body">
+
+            <!-- Форма додавання переміщення -->
+            <form method="post" id="movement-form" class="mb-3">
+                <div class="row g-2 align-items-end">
+
+                    <!-- Установа -->
+                    <div class="col-md-4">
+                        <label class="form-label form-label-sm">Установа</label>
+                        <select class="form-select form-select-sm" name="facility" id="facility-select" required>
+                            <option value="">Оберіть установу...</option>
+                            {% for f in facility_choices %}
+                                <option value="{{ f }}">{{ f }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Дата -->
+                    <div class="col-md-3">
+                        <label class="form-label form-label-sm">Дата</label>
+                        <input type="date" class="form-control form-control-sm" name="move_date" id="date-input" required>
+                    </div>
+
+                    <!-- Причина -->
+                    <div class="col-md-3">
+                        <label class="form-label form-label-sm">Причина</label>
+                        <select class="form-select form-select-sm" name="reason" id="reason-select" required>
+                            <option value="">Оберіть причину...</option>
+                            {% for r in reason_choices %}
+                                <option value="{{ r }}">{{ r }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Тип переміщення + кнопка -->
+                    <div class="col-md-2">
+                        <label class="form-label form-label-sm">Тип переміщення</label>
+                        <select class="form-select form-select-sm mb-2" name="move_type" id="type-select" required>
+                            {% if next_move_type == "Прибуття" %}
+                                <option value="">Оберіть...</option>
+                                <option value="Прибуття" selected>Прибуття</option>
+                                <option value="Виїзд" disabled>Виїзд</option>
+                            {% else %}
+                                <option value="">Оберіть...</option>
+                                <option value="Прибуття" disabled>Прибуття</option>
+                                <option value="Виїзд" selected>Виїзд</option>
+                            {% endif %}
+                        </select>
+
+                        <button type="submit" id="add-move-btn"
+                                class="btn btn-secondary btn-sm w-100"
+                                disabled>
+                            Переміщення
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            <!-- Таблиця вже внесених переміщень -->
+            {% if movements %}
+    <!-- Таблиця переміщень -->
+    <div class="table-responsive mb-3">
+        <table class="table table-sm table-striped mb-0">
+            <thead class="table-light">
+            <tr>
+                <th style="width: 40px;">#</th>
+                <th>Установа</th>
+                <th>Дата</th>
+                <th>Тип</th>
+                <th>Причина</th>
+                <th>Документи</th>
+            </tr>
+            </thead>
+            <tbody>
+            {% for m in movements %}
+                {% set raw = m.comment or "" %}
+                {% set parts = raw.split("|", 1) %}
+                {% set m_type = parts[0] if parts|length > 0 else "" %}
+                {% set m_reason = parts[1] if parts|length > 1 else "" %}
+                <tr>
+                    <td>{{ loop.index }}</td>
+                    <td>{{ m.to_facility or m.from_facility or "—" }}</td>
+                    <td>
+                        {% if m.start_date %}
+                            {{ m.start_date.strftime('%d.%m.%Y') }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+                    <td>{{ m_type or "—" }}</td>
+                    <td>{{ m_reason }}</td>
+                    <td class="align-top">
+
+    {% set docs = m.documents.all() %}
+
+    <!-- ФОРМА ДОБАВЛЕНИЯ ДОКУМЕНТА -->
+    <form method="post"
+          enctype="multipart/form-data"
+          action="{{ url_for('upload_movement_doc', movement_id=m.id) }}"
+          class="d-inline-block mb-1">
+
+        <input type="file"
+               name="file"
+               id="file-input-{{ m.id }}"
+               class="d-none"
+               onchange="this.form.submit()">
+
+        <button type="button"
+                class="btn btn-sm btn-outline-secondary"
+                onclick="document.getElementById('file-input-{{ m.id }}').click()"
+                title="Додати документ">
+            <i class="fa-solid fa-upload"></i>
+        </button>
+    </form>
+
+    <!-- СПИСОК ДОКУМЕНТІВ -->
+    {% if docs %}
+        <div class="small">
+            {% for d in docs %}
+                <div class="d-flex justify-content-between border-bottom py-1">
+                    <div>
+                        <a href="{{ url_for('download_movement_doc', doc_id=d.id) }}"
+                           class="text-decoration-none">
+                            📄 {{ d.filename }}
+                        </a>
+                        {% if d.note %}
+                            <div class="text-muted">{{ d.note }}</div>
+                        {% endif %}
+                    </div>
+
+                    <a href="{{ url_for('delete_movement_doc', doc_id=d.id) }}"
+                       class="text-danger ms-2"
+                       onclick="return confirm('Видалити документ?');">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </a>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="small text-muted fst-italic">Документів немає</div>
+    {% endif %}
+
+</td>
+
+
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+{% if movements %}
+    <div class="mt-2 border-top pt-2">
+        <form class="row g-2 align-items-end"
+              method="post"
+              enctype="multipart/form-data"
+              action="{{ url_for('upload_movement_doc', movement_id=movements[-1].id) }}">
+            <div class="col-md-5">
+                <label class="form-label form-label-sm">Документ до останнього переміщення</label>
+                <input type="file" name="file" class="form-control form-control-sm" required>
+            </div>
+            <div class="col-md-5">
+                <label class="form-label form-label-sm">Коротка примітка</label>
+                <input type="text" name="note" class="form-control form-control-sm"
+                       placeholder="Напр., наказ про переведення">
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-sm btn-outline-primary w-100">
+                    <i class="fa-solid fa-upload"></i> Додати
+                </button>
+            </div>
+        </form>
+    </div>
+{% endif %}
+
+    <!-- Візуальний таймлайн переміщень -->
+    <div class="mt-3">
+        <h6 class="text-muted mb-2">Хронологія переміщень</h6>
+        <div class="border rounded-3 p-3 bg-white">
+            <ul class="list-unstyled mb-0">
+                {% for m in movements %}
+                    {% set raw = m.comment or "" %}
+                    {% set parts = raw.split("|", 1) %}
+                    {% set m_type = parts[0] if parts|length > 0 else "" %}
+                    {% set m_reason = parts[1] if parts|length > 1 else "" %}
+                    <li class="d-flex position-relative pb-3">
+                        <!-- Точка/лінія таймлайна -->
+                        <div class="me-3 d-flex flex-column align-items-center">
+                            <span class="badge rounded-pill
+                                  {% if m_type == 'Прибуття' %}bg-success{% elif m_type == 'Виїзд' %}bg-danger{% else %}bg-secondary{% endif %}">
+                                {{ m_type or "?" }}
+                            </span>
+                            {% if not loop.last %}
+                                <div style="width:2px; flex:1; background:#e5e7eb; margin-top:4px;"></div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Контент події -->
+                        <div>
+                            <div class="fw-semibold">
+                                {% if m_type == 'Прибуття' %}
+                                    Прибуття до {{ m.to_facility or 'невідома установа' }}
+                                {% elif m_type == 'Виїзд' %}
+                                    Виїзд з {{ m.from_facility or m.to_facility or 'невідома установа' }}
+                                {% else %}
+                                    Переміщення
+                                {% endif %}
+                            </div>
+                            <div class="small text-muted">
+                                {% if m.start_date %}
+                                    {{ m.start_date.strftime('%d.%m.%Y') }}
+                                {% else %}
+                                    Дата невідома
+                                {% endif %}
+                                {% if m_reason %}
+                                    · {{ m_reason }}
+                                {% endif %}
+                            </div>
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+{% else %}
+    <div class="p-2">
+        <em>Переміщень поки що немає.</em>
+    </div>
+{% endif %}
+
+        </div>
+    </div>
+</div>
+
+<script>
+    const CONVICT_FACILITY = "{{ convict.facility or '' }}";
+    // Активируем кнопку "Переміщення" только когда всё выбрано
+    const facilitySelect = document.getElementById('facility-select');
+    const dateInput = document.getElementById('date-input');
+    const reasonSelect = document.getElementById('reason-select');
+    const typeSelect = document.getElementById('type-select');
+    const addBtn = document.getElementById('add-move-btn');
+
+    function checkMovementForm() {
+        const ready =
+            facilitySelect.value &&
+            dateInput.value &&
+            reasonSelect.value &&
+            typeSelect.value;
+
+        if (ready) {
+            addBtn.disabled = false;
+            addBtn.classList.remove('btn-secondary');
+            addBtn.classList.add('btn-primary');
+        } else {
+            addBtn.disabled = true;
+            addBtn.classList.remove('btn-primary');
+            addBtn.classList.add('btn-secondary');
+        }
+    }
+
+    facilitySelect.addEventListener('change', checkMovementForm);
+    dateInput.addEventListener('input', checkMovementForm);
+    reasonSelect.addEventListener('change', checkMovementForm);
+    typeSelect.addEventListener('change', checkMovementForm);
+</script>
+
+</body>
+</html>
