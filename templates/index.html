@@ -678,15 +678,15 @@
                                                 <a class="btn-icon" title="Перегляд картки"
                                                    href="{{ url_for('view_convict', convict_id=p.id) }}">
                                                     <i class="fa-regular fa-eye"></i>
-                                                </a>
-                                                <!-- пока заглушки -->
-                                                <button class="btn-icon" title="Оцінка ризику" disabled>
-                                                    <i class="fa-solid fa-clipboard-check"></i>
-                                                </button>
-                                                <a class="btn-icon"
-   title="Редагувати"
-   href="{{ url_for('edit_convict', convict_id=p.id) }}">
-    <i class="fa-regular fa-pen-to-square"></i>
+                                                <a class="btn-icon" title="Оцінка ризику (тести)"
+       href="{{ url_for('convict_assessment', convict_id=p.id) }}">
+        <i class="fa-regular fa-pen-to-square"></i>
+    </a>
+
+    <!-- Кліпборд залишимо під майбутній підсумковий звіт -->
+    <button class="btn-icon" title="Підсумковий звіт" disabled>
+        <i class="fa-solid fa-clipboard-check"></i>
+    </button>
 </a>
 
                                             </div>

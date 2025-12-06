@@ -1,20 +1,45 @@
-# app.py – версия на SQLAlchemy
-
+import sys
 import os
+import json
 from flask import render_template, request, abort, redirect, url_for, send_from_directory
 from datetime import datetime
 
 from models import create_app, db
 
+# --- директории, совместимые и с обычным запуском, и с .exe ---
 
+if getattr(sys, "frozen", False):
+    # при сборке в exe PyInstaller кладёт файлы во временную папку
+    BASE_DIR = sys._MEIPASS
+else:
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
+DATA_FOLDER = os.path.join(BASE_DIR, "data")
+TESTS_FOLDER = os.path.join(DATA_FOLDER, "tests_data")
+
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+os.makedirs(TESTS_FOLDER, exist_ok=True)
 
 # создаём Flask-приложение и модели
 app, Convict, RiskAssessment, Movement, MovementDocument = create_app()
-# Папка для завантаження файлів
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-UPLOAD_FOLDER = os.path.join(BASE_DIR, "uploads")
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
+
+
+def load_test_sections(prefix: str = "section", max_sections: int = 4):
+    """
+    Читает JSON-файлы section1.json ... section4.json из папки data/tests_data
+    и возвращает список словарей с вопросами.
+    """
+    sections = []
+    for i in range(1, max_sections + 1):
+        path = os.path.join(TESTS_FOLDER, f"{prefix}{i}.json")
+        if os.path.exists(path):
+            with open(path, "r", encoding="utf-8") as f:
+                sections.append(json.load(f))
+    return sections
+
+
 
 
 @app.route("/", methods=["GET"])
@@ -95,7 +120,7 @@ def view_convict(convict_id: int):
     # Якщо це "Виїзд" – змушуємо використовувати поточну установу засудженого.
     # Ігноруємо те, що вибрано в списку "Установа".
         if move_type == "Виїзд":
-         facility = convict.facility
+             facility = convict.facility
 
         # Парсим дату
         move_date = None
@@ -294,6 +319,74 @@ def edit_convict(convict_id: int):
         tests=tests
     )
 
+
+@app.route("/convict/<int:convict_id>/assessment", methods=["GET", "POST"])
+def convict_assessment(convict_id: int):
+    """
+    Сторінка оцінки ризику для конкретного засудженого.
+    Розділи I–IV з JSON-файлів section1–section4.
+    """
+    convict = Convict.query.get_or_404(convict_id)
+
+    sections = load_test_sections(max_sections=4)
+
+    # Подтягиваем последнюю оценку, чтобы предзаполнить поля
+    last_assessment = (
+        RiskAssessment.query
+        .filter_by(convict_id=convict.id)
+        .order_by(RiskAssessment.assessment_date.desc(), RiskAssessment.id.desc())
+        .first()
+    )
+
+    prev_answers = {}
+    if last_assessment and last_assessment.answers_json:
+        try:
+            prev_answers = json.loads(last_assessment.answers_json)
+        except Exception:
+            prev_answers = {}
+
+    if request.method == "POST":
+        answers = {}
+
+        for section in sections:
+            for q in section.get("questions", []):
+                qid = q.get("id")
+                if not qid:
+                    continue
+
+                qtype = q.get("type")
+
+                if qtype == "checkbox":
+                    # несколько чекбоксов с одним name -> список значений
+                    vals = [v.strip() for v in request.form.getlist(qid) if v.strip()]
+                    if vals:
+                        answers[qid] = vals
+                else:
+                    val = (request.form.get(qid) or "").strip()
+                    if val:
+                        answers[qid] = val
+
+        assessment = RiskAssessment(
+            convict_id=convict.id,
+            assessor_name=(request.form.get("assessor_name") or "").strip() or None,
+            # пока без автоматического подсчёта баллов
+            total_score=None,
+            level=None,
+            answers_json=json.dumps(answers, ensure_ascii=False),
+        )
+
+        db.session.add(assessment)
+        db.session.commit()
+
+        # после сохранения возвращаемся на карточку (или можно на эту же страницу)
+        return redirect(url_for("view_convict", convict_id=convict.id))
+
+    return render_template(
+        "convict_assessment.html",
+        convict=convict,
+        sections=sections,
+        prev_answers=prev_answers,
+    )
 
 
 if __name__ == "__main__":
